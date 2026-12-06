@@ -56,5 +56,5 @@ class AppContainer(app: Application) {
 
     /** Created on first use, by the downloads screen or the download service. */
     val downloads by lazy { OfflineDownloads(app, json, appScope) }
-    val offlineProgress = OfflineProgress(app, json, api, prefs, appScope)
+    val offlineProgress = OfflineProgress(app, json, api, prefs, appScope, isDownloaded = { downloads.forVideo(it) != null })
 }

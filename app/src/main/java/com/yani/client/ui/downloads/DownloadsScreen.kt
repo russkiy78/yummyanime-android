@@ -12,12 +12,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.DownloadForOffline
@@ -32,6 +34,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -53,6 +57,7 @@ import com.yani.client.download.CaptureActivity
 import com.yani.client.download.EpisodeInfo
 import com.yani.client.download.OfflineEpisode
 import com.yani.client.download.OfflinePlayerActivity
+import com.yani.client.download.WatchMark
 import com.yani.client.ui.common.AppTopBar
 import com.yani.client.ui.common.LocalNav
 import com.yani.client.ui.common.MessageBox
@@ -60,19 +65,30 @@ import com.yani.client.ui.common.ScreenPadding
 import com.yani.client.ui.common.YIconButton
 import com.yani.client.ui.common.appContainer
 import com.yani.client.ui.common.focusBorder
+import com.yani.client.util.formatDuration
 
 @Composable
 fun formatBytes(bytes: Long): String = Formatter.formatShortFileSize(LocalContext.current, bytes)
 
-/** Downloaded episodes by anime. Works without a connection: everything shown is stored with the downloads. */
+/**
+ * Downloaded episodes by anime, with how far each was watched. Works without a connection: everything shown is stored
+ * with the downloads and the watch progress.
+ */
 @Composable
 fun DownloadsScreen() {
-    val downloads = appContainer().downloads
+    val container = appContainer()
+    val downloads = container.downloads
+    val progress = container.offlineProgress
     val episodes by downloads.episodes.collectAsStateWithLifecycle()
+    val marks by progress.marks.collectAsStateWithLifecycle()
+    val session by container.prefs.session.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val nav = LocalNav.current
     var confirmDelete by remember { mutableStateOf<EpisodeInfo?>(null) }
     val groups = remember(episodes) { episodes.groupBy { it.info.animeId }.values.toList() }
+    val animeIds = remember(episodes) { episodes.map { it.info.animeId }.distinct() }
+    // Episodes may have been watched online or on another device since they were downloaded.
+    LaunchedEffect(animeIds, session?.userId) { progress.refresh(animeIds) }
 
     Column(Modifier.fillMaxSize()) {
         AppTopBar(stringResource(R.string.downloads))
@@ -96,11 +112,13 @@ fun DownloadsScreen() {
             groups.forEach { group ->
                 val info = group.first().info
                 item("anime-${info.animeId}") {
-                    AnimeHeader(info, group, onOpen = { nav.openAnime(info.animeId.toString()) }, onDeleteAll = { confirmDelete = info })
+                    val watched = group.count { it.watchMark(marks)?.finished(it.info.duration) == true }
+                    AnimeHeader(info, group, watched, onOpen = { nav.openAnime(info.animeId.toString()) }, onDeleteAll = { confirmDelete = info })
                 }
                 items(group, key = { it.id }) { episode ->
                     EpisodeRow(
                         episode = episode,
+                        mark = episode.watchMark(marks),
                         onPlay = { context.startActivity(OfflinePlayerActivity.intent(context, episode.id)) },
                         // A failed download usually means the stream link expired: a fresh one continues it where it stopped.
                         onRetry = { context.startActivity(CaptureActivity.intent(context, episode.info.animeId, listOf(episode.info.videoId))) },
@@ -127,8 +145,11 @@ fun DownloadsScreen() {
     }
 }
 
+/** Progress worth showing: an episode opened for a few seconds does not count as started. */
+private fun OfflineEpisode.watchMark(marks: Map<Long, WatchMark>): WatchMark? = marks[info.videoId]?.takeIf { it.position >= 5 }
+
 @Composable
-private fun AnimeHeader(info: EpisodeInfo, episodes: List<OfflineEpisode>, onOpen: () -> Unit, onDeleteAll: () -> Unit) {
+private fun AnimeHeader(info: EpisodeInfo, episodes: List<OfflineEpisode>, watched: Int, onOpen: () -> Unit, onDeleteAll: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val shape = RoundedCornerShape(12.dp)
     Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -154,8 +175,13 @@ private fun AnimeHeader(info: EpisodeInfo, episodes: List<OfflineEpisode>, onOpe
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Text(info.animeTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    val size = formatBytes(episodes.sumOf { it.bytes })
                     Text(
-                        stringResource(R.string.downloads_anime_summary, episodes.size, formatBytes(episodes.sumOf { it.bytes })),
+                        if (watched > 0) {
+                            stringResource(R.string.downloads_anime_summary_watched, episodes.size, watched, size)
+                        } else {
+                            stringResource(R.string.downloads_anime_summary, episodes.size, size)
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -167,11 +193,29 @@ private fun AnimeHeader(info: EpisodeInfo, episodes: List<OfflineEpisode>, onOpe
 }
 
 @Composable
-private fun EpisodeRow(episode: OfflineEpisode, onPlay: () -> Unit, onRetry: () -> Unit, onDelete: () -> Unit) {
+private fun EpisodeRow(episode: OfflineEpisode, mark: WatchMark?, onPlay: () -> Unit, onRetry: () -> Unit, onDelete: () -> Unit) {
+    val duration = episode.info.duration
+    val finished = mark?.finished(duration) == true
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.episode_n, episode.info.number), style = MaterialTheme.typography.bodyLarge)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    // Watched episodes are dimmed and ticked, as in the episode list of the player.
+                    Text(
+                        stringResource(R.string.episode_n, episode.info.number),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = if (finished) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified,
+                    )
+                    if (finished) {
+                        Spacer(Modifier.width(6.dp))
+                        Icon(
+                            Icons.Filled.CheckCircle,
+                            stringResource(R.string.episode_watched),
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                }
                 Text(
                     listOf(episode.info.dubbing, episode.info.player).filter { it.isNotBlank() }.joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
@@ -180,7 +224,7 @@ private fun EpisodeRow(episode: OfflineEpisode, onPlay: () -> Unit, onRetry: () 
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    downloadStateText(episode),
+                    if (episode.completed) watchStateText(mark, duration, episode.bytes) else downloadStateText(episode),
                     style = MaterialTheme.typography.bodySmall,
                     color = if (episode.failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -205,6 +249,29 @@ private fun EpisodeRow(episode: OfflineEpisode, onPlay: () -> Unit, onRetry: () 
             }
             YIconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, stringResource(R.string.download_delete)) }
         }
+        val watchedPart = mark?.takeIf { episode.completed && !finished }?.fraction(duration)
+        if (watchedPart != null) {
+            LinearProgressIndicator(
+                progress = { watchedPart },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(3.dp),
+                trackColor = Color.Transparent,
+            )
+        }
+    }
+}
+
+/** For a downloaded episode: watched, where it was stopped, or not watched yet; and its size. */
+@Composable
+private fun watchStateText(mark: WatchMark?, duration: Double?, bytes: Long): String {
+    val size = formatBytes(bytes)
+    val length = mark?.duration?.takeIf { it > 0 } ?: duration?.takeIf { it > 0 }
+    return when {
+        mark == null -> stringResource(R.string.download_not_watched, size)
+        mark.finished(duration) -> stringResource(R.string.download_watched, size)
+        length != null -> stringResource(R.string.download_watched_until, formatDuration(mark.position), formatDuration(length), size)
+        else -> stringResource(R.string.download_watched_until_short, formatDuration(mark.position), size)
     }
 }
 

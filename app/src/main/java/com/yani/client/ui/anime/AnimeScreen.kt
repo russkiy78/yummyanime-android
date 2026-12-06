@@ -75,6 +75,7 @@ import com.yani.client.data.UserList
 import com.yani.client.data.Video
 import com.yani.client.data.YummyApi
 import com.yani.client.data.absUrl
+import com.yani.client.download.OfflineProgress
 import com.yani.client.ui.Routes
 import com.yani.client.ui.common.AnimeRow
 import com.yani.client.ui.common.AppTopBar
@@ -108,6 +109,7 @@ data class UserState(val listId: Int?, val favorite: Boolean, val rating: Int)
 class AnimeViewModel(
     private val api: YummyApi,
     private val prefs: Prefs,
+    private val offlineProgress: OfflineProgress,
     private val idOrAlias: String,
 ) : ViewModel() {
     private val _details = MutableStateFlow<Load<AnimeDetails>>(Load.Loading)
@@ -153,7 +155,12 @@ class AnimeViewModel(
     fun refreshVideos() {
         if (_details.value is Load.Error) return reload()
         val id = _details.value.dataOrNull?.id ?: return
-        viewModelScope.launch { runCatching { api.videos(id) }.onSuccess { _videos.value = it } }
+        viewModelScope.launch {
+            runCatching { api.videos(id) }.onSuccess {
+                _videos.value = it
+                offlineProgress.remember(it)
+            }
+        }
     }
 
     fun setList(list: UserList?) = act {
@@ -191,7 +198,7 @@ val UserList.label: Int
 
 @Composable
 fun AnimeScreen(idOrAlias: String) {
-    val vm = appViewModel(key = "anime-$idOrAlias") { AnimeViewModel(it.api, it.prefs, idOrAlias) }
+    val vm = appViewModel(key = "anime-$idOrAlias") { AnimeViewModel(it.api, it.prefs, it.offlineProgress, idOrAlias) }
     val details by vm.details.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val errorText = stringResource(R.string.action_failed)

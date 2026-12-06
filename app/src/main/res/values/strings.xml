@@ -203,10 +203,16 @@
     <string name="downloads_empty">Downloaded episodes appear here, to watch without internet. You can download them on an anime page.</string>
     <string name="downloads_storage">Used: %1$s · free: %2$s</string>
     <string name="downloads_anime_summary">Episodes: %1$d · %2$s</string>
+    <string name="downloads_anime_summary_watched">Episodes: %1$d · watched: %2$d · %3$s</string>
     <string name="download_state_queued">Waiting to download</string>
     <string name="download_state_downloading">Downloading · %1$s</string>
     <string name="download_state_downloading_percent">Downloading %1$d%% · %2$s</string>
     <string name="download_state_done">Downloaded · %1$s</string>
+    <string name="download_watched">Watched · %1$s</string>
+    <string name="download_watched_until">Stopped at %1$s of %2$s · %3$s</string>
+    <string name="download_watched_until_short">Stopped at %1$s · %2$s</string>
+    <string name="download_not_watched">Not watched · %1$s</string>
+    <string name="episode_watched">Watched</string>
     <string name="download_state_failed">Stopped: the player\'s video link no longer works. Continue to get a new one, the download resumes where it stopped.</string>
     <string name="download_continue">Continue</string>
     <string name="download_state_stopped">Paused</string>

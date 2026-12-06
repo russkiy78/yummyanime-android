@@ -97,6 +97,7 @@ class PlayerViewModel(
             try {
                 val anime = runCatching { api.anime(animeId.toString()) }.getOrNull()
                 val videos = api.videos(animeId)
+                container.offlineProgress.remember(videos)
                 _ui.update { it.copy(title = anime?.title.orEmpty(), videos = videos, loading = false) }
                 initialVideo(videos)?.let { select(it) }
             } catch (e: Exception) {
