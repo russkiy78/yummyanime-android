@@ -50,7 +50,7 @@ Every commit to `main` builds and publishes a new version automatically.
   - A "Continue episode N" button based on your progress.
 - **More.** Your lists, watch history, airing schedule by day, collections, notifications and comments (read, replies, posting).
 - **Player.**
-  - Kodik, CVH, Alloha and Aksor players, with switching of player, dubbing, subtitles and episode.
+  - Kodik, CVH, Alloha, Aksor and VK players, with switching of player, dubbing, subtitles and episode.
   - Resumes where you stopped and syncs progress with your account, just like the website.
   - Skip the opening with one press or automatically; play the next episode automatically.
   - Portrait, landscape windowed (video and panel side by side) and fullscreen modes. Switching modes does not reload the video.
@@ -75,7 +75,7 @@ Every commit to `main` builds and publishes a new version automatically.
 | Media keys, CH+ / CH− | Play / pause, seek, next and previous episode | Same |
 
 In windowed mode the panel also has −10 s, play / pause, +10 s and fullscreen buttons.
-Remote seeking works in Kodik, CVH and Alloha. Aksor has no control API, so OK taps the middle of the video instead.
+Remote seeking works in Kodik, CVH and Alloha. Aksor and VK have no control API, so OK taps the middle of the video instead (Aksor shows its controls on the first press and starts on the second).
 
 ## How it works
 

@@ -30,4 +30,10 @@ object AppLanguage {
 
     /** Value for the API `Lang` header (the API also knows "uk", but the UI does not). */
     fun apiLanguage(): String = effective()
+
+    /**
+     * A page of the website in the UI language. The current site is on ru. and en.yummyani.me;
+     * yummyani.me itself redirects to the old one (old.yummyani.me).
+     */
+    fun siteUrl(path: String = "/"): String = "https://${effective()}.yummyani.me$path"
 }

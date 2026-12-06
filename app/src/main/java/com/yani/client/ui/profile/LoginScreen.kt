@@ -58,6 +58,7 @@ import com.yani.client.ui.common.LocalNav
 import com.yani.client.ui.common.YButton
 import com.yani.client.ui.common.appViewModel
 import com.yani.client.ui.common.errorMessage
+import com.yani.client.util.AppLanguage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -158,7 +159,7 @@ fun LoginScreen() {
                     YButton(stringResource(R.string.login), onClick = { vm.login(login, password) }, modifier = Modifier.fillMaxWidth())
                 }
                 Spacer(Modifier.height(8.dp))
-                TextButton(onClick = { nav.openUrl("https://yummyani.me/") }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                TextButton(onClick = { nav.openUrl(AppLanguage.siteUrl()) }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                     Text(stringResource(R.string.register_on_site))
                 }
             }

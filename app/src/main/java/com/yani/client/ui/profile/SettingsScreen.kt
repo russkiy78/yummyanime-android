@@ -131,7 +131,7 @@ fun SettingsScreen() {
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 4.dp)) {
                 YButton(stringResource(R.string.save), onClick = { prefs.updateSettings { it.copy(appToken = appToken) } }, enabled = appToken != settings.appToken)
-                YButton(stringResource(R.string.get_token), onClick = { nav.openUrl("https://yummyani.me/dev/applications") }, primary = false)
+                YButton(stringResource(R.string.get_token), onClick = { nav.openUrl(AppLanguage.siteUrl("/dev/applications")) }, primary = false)
             }
 
             Header(stringResource(R.string.settings_about))

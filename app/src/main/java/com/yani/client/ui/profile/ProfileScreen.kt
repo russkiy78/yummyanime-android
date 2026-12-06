@@ -74,6 +74,7 @@ import com.yani.client.ui.common.UserAvatar
 import com.yani.client.ui.common.YButton
 import com.yani.client.ui.common.appViewModel
 import com.yani.client.ui.common.focusBorder
+import com.yani.client.util.AppLanguage
 import com.yani.client.util.currentLocale
 import com.yani.client.util.formatDate
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -212,7 +213,7 @@ fun ProfileScreen() {
             MenuRow(Icons.Filled.Collections, stringResource(R.string.collections)) { nav.openRoute(Routes.COLLECTIONS) }
             MenuRow(Icons.Filled.Settings, stringResource(R.string.settings)) { nav.openRoute(Routes.SETTINGS) }
             MenuRow(Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.open_website)) {
-                nav.openUrl(if (s != null) "https://yummyani.me/users/id${s.userId}" else "https://yummyani.me/")
+                nav.openUrl(AppLanguage.siteUrl(if (s != null) "/users/id${s.userId}" else "/"))
             }
             if (s != null) {
                 MenuRow(Icons.Filled.PersonAdd, stringResource(R.string.add_account)) { nav.openRoute(Routes.LOGIN) }
